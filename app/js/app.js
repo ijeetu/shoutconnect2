@@ -74,12 +74,10 @@ const loaderRoot = document.getElementById('loader');
 const isInnerPage = document.body.classList.contains('inner-page') || !loaderRoot;
 const loaderTypedTarget = document.getElementById('loader-typed');
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-// Content is ready as soon as its markup is available. Lazy images, custom
-// fonts, and background videos must not hold the whole page behind an intro.
-gsap.set(pageEntryItems, { autoAlpha: 1 });
-if (loadingItems.length) gsap.set(loadingItems, { autoAlpha: 1, y: 0 });
-gsap.set(fadeInItems, { autoAlpha: 1 });
+const loaderText = 'Conceptualisers<br>Creators<br>Communicators';
+let loaderTypedInstance = null;
+let loaderExiting = false;
+let loaderTypingTimeout;
 
 function playVideos(videos) {
   videos.forEach((video) => {
@@ -90,39 +88,161 @@ function playVideos(videos) {
   });
 }
 
+function stopLoaderTyping() {
+  clearTimeout(loaderTypingTimeout);
+  if (loaderTypedInstance) {
+    loaderTypedInstance.destroy();
+    loaderTypedInstance = null;
+  }
+}
+
+if (window.homeIntro) window.homeIntro.onFinish = () => {
+  stopLoaderTyping();
+  playVideos(deferredVideos);
+};
+
 function finishLoader() {
+  stopLoaderTyping();
+  if (window.homeIntro) window.homeIntro.finish();
   if (!loaderRoot) return;
   loaderRoot.classList.add('loaded');
   loaderRoot.hidden = true;
 }
 
-// If scripts arrive late, the page may already be painted; do not cover it
-// with an introduction after the visitor has started reading.
-const introIsTimely = window.performance && window.performance.now() < 600;
-if (loaderRoot && !isInnerPage && !prefersReducedMotion && introIsTimely) {
-  if (loaderTypedTarget) {
-    loaderTypedTarget.innerHTML = 'Conceptualisers<br>Creators<br>Communicators';
-  }
-  loaderRoot.classList.add('loader--fonts-ready');
-  loaderRoot.setAttribute('aria-hidden', 'true');
-  loaderRoot.style.pointerEvents = 'none';
-  loaderRoot.hidden = false;
-  // Keep the existing branding as a brief introduction, without typing or
-  // network readiness delays. The timeout also guards an interrupted tween.
-  setTimeout(() => {
-    gsap.to(loaderRoot.querySelector('.loader__wrapper'), {
-      duration: 0.18,
-      ease: 'none',
-      autoAlpha: 0,
-      onComplete: finishLoader
+function pageAppearance() {
+  const heroSection = document.querySelector('.hero-news.mxd-hero-section');
+  const heroTitleLines = document.querySelectorAll('.hero-news__title .hero-news__line-nowrap, .hero-news__title > strong');
+  const heroServicesList = document.querySelector('.hero-news__services');
+  const heroServiceItems = document.querySelectorAll('.hero-news__services li');
+
+  gsap.fromTo(pageEntryItems, { autoAlpha: 0 }, {
+    autoAlpha: 1, duration: 0.45, ease: 'power2.out'
+  });
+
+  if (heroSection) {
+    gsap.set(heroSection, { autoAlpha: 0, scale: 1.02, transformOrigin: '50% 50%' });
+    gsap.set(heroTitleLines, {
+      autoAlpha: 1,
+      y: 110,
+      clipPath: 'inset(0 0 100% 0)',
+      filter: 'blur(10px)'
     });
-  }, 350);
-  setTimeout(finishLoader, 650);
-} else {
-  finishLoader();
+    if (heroServicesList) gsap.set(heroServicesList, { autoAlpha: 1, y: 22 });
+    if (heroServiceItems.length) gsap.set(heroServiceItems, { autoAlpha: 0, y: 36, filter: 'blur(8px)' });
+
+    const heroIntro = gsap.timeline({ delay: 0.28 })
+      .to(heroSection, {
+        duration: 1.1,
+        ease: 'power2.out',
+        autoAlpha: 1,
+        scale: 1
+      })
+      .to(heroTitleLines, {
+        duration: 0.96,
+        ease: 'power4.out',
+        y: 0,
+        clipPath: 'inset(0 0 0% 0)',
+        filter: 'blur(0px)',
+        stagger: 0.12,
+        clearProps: 'transform,clipPath,filter'
+      }, '-=0.62');
+
+    if (heroServicesList) heroIntro.to(heroServicesList, {
+      duration: 0.6,
+      ease: 'power3.out',
+      y: 0,
+      clearProps: 'transform'
+    }, '-=0.38');
+    if (heroServiceItems.length) heroIntro.to(heroServiceItems, {
+      duration: 0.72,
+      ease: 'power3.out',
+      autoAlpha: 1,
+      y: 0,
+      filter: 'blur(0px)',
+      stagger: 0.08,
+      clearProps: 'transform,filter'
+    }, '-=0.48');
+  }
+
+  if (loadingItems.length) gsap.fromTo(loadingItems, { autoAlpha: 0, y: 120 }, {
+    duration: 1.1,
+    ease: 'power4.out',
+    y: 0,
+    autoAlpha: 1,
+    delay: 0.2,
+    stagger: 0.08
+  });
+  if (fadeInItems.length) gsap.fromTo(fadeInItems, { autoAlpha: 0 }, {
+    duration: 0.8, ease: 'none', autoAlpha: 1, delay: 0.25
+  });
 }
 
-playVideos(deferredVideos);
+function hideLoader() {
+  if (loaderExiting || !document.documentElement.classList.contains('home-intro')) return;
+  loaderExiting = true;
+  clearTimeout(loaderTypingTimeout);
+  if (loaderTypedInstance) {
+    loaderTypedInstance.destroy();
+    loaderTypedInstance = null;
+  }
+  if (loaderTypedTarget) loaderTypedTarget.innerHTML = loaderText;
+  gsap.to(loaderRoot.querySelector('.loader__wrapper'), {
+    duration: 0.64,
+    ease: 'power1.inOut',
+    autoAlpha: 0,
+    onComplete: () => {
+      const introActive = document.documentElement.classList.contains('home-intro');
+      finishLoader();
+      playVideos(deferredVideos);
+      if (introActive && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) pageAppearance();
+    }
+  });
+}
+
+function waitForLoaderFonts() {
+  if (!document.fonts || !document.fonts.load) return Promise.resolve();
+  return Promise.race([
+    Promise.all([
+      document.fonts.load('500 1em "Futura Cyrillic"'),
+      document.fonts.load('300 1em "Futura Cyrillic"')
+    ]),
+    new Promise((resolve) => setTimeout(resolve, 1800))
+  ]).catch(() => {});
+}
+
+function startLoader() {
+  if (!document.documentElement.classList.contains('home-intro')) return;
+  loaderRoot.classList.add('loader--fonts-ready');
+  if (loaderTypedTarget && window.Typed) {
+    loaderTypedTarget.innerHTML = '';
+    loaderTypedInstance = new Typed('#loader-typed', {
+      strings: [loaderText],
+      typeSpeed: 56,
+      backSpeed: 0,
+      startDelay: 140,
+      showCursor: false,
+      loop: false,
+      contentType: 'html',
+      onComplete: () => {
+        clearTimeout(loaderTypingTimeout);
+        loaderTypingTimeout = setTimeout(hideLoader, 260);
+      }
+    });
+    loaderTypingTimeout = setTimeout(hideLoader, 5200);
+  } else {
+    if (loaderTypedTarget) loaderTypedTarget.innerHTML = loaderText;
+    loaderTypingTimeout = setTimeout(hideLoader, 1200);
+  }
+}
+
+if (loaderRoot && !isInnerPage && !prefersReducedMotion && document.documentElement.classList.contains('home-intro')) {
+  deferredVideos.forEach((video) => video.pause());
+  // Wait only for the loader fonts; lazy images and videos must not delay it.
+  waitForLoaderFonts().then(startLoader);
+} else {
+  finishLoader();
+  playVideos(deferredVideos);
+}
 
 // --------------------------------------------- //
 // Loader & Loading Animation End

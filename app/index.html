@@ -39,7 +39,7 @@
     <!-- Template Styles Start -->
     <link rel="stylesheet" type="text/css" href="css/loaders/loader.css?v=e9e4fd39be12">
     <link rel="stylesheet" type="text/css" href="css/plugins.css?v=f0e9eada56a4">
-    <link rel="stylesheet" type="text/css" href="css/main.css?v=5db90e51f659">
+    <link rel="stylesheet" type="text/css" href="css/main.css?v=def49ed6b531">
     <!-- Template Styles End -->
 
     <!-- Match Footer Typography Across Pages Start -->
@@ -84,6 +84,29 @@
         </div>
       </div>
     </div>
+    <script>
+      // Show the intro before the animation libraries arrive. Release the page
+      // independently if those scripts fail or take too long to load.
+      (() => {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const loader = document.getElementById('loader');
+        const root = document.documentElement;
+        root.classList.add('home-intro');
+        loader.hidden = false;
+        const finish = () => {
+          clearTimeout(fallback);
+          loader.hidden = true;
+          loader.classList.add('loaded');
+          root.classList.remove('home-intro');
+          if (window.homeIntro.onFinish) window.homeIntro.onFinish();
+        };
+        const fallback = setTimeout(finish, 9000);
+        window.homeIntro = { finish };
+        window.addEventListener('pageshow', (event) => {
+          if (event.persisted) finish();
+        });
+      })();
+    </script>
     <!-- Loader End -->
 
     <!-- Menu & Menu Hamburger Start -->
@@ -906,7 +929,7 @@
 
     <!-- Load Scripts Start -->
     <script src="js/libs.min.js?v=86979044ab19"></script>
-    <script src="js/app.js?v=2bcb69ef01aa"></script>
+    <script src="js/app.js?v=5a566587eaff"></script>
     <script>
       (function () {
         const canvas = document.getElementById("hero-plexus-canvas");
