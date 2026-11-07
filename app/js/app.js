@@ -1281,13 +1281,15 @@ if (keyClientsSliders.length) {
 let elements = document.querySelectorAll(".btn-anim .btn-caption");
 
 elements.forEach((element) => {
-  let innerText = element.innerText;
+  // Captions can be hidden by the loader or closed menu during setup.
+  // Read their DOM text so visibility never erases the animated labels.
+  const captionText = element.textContent;
   element.innerHTML = "";
   let textContainer = document.createElement("div");
   textContainer.classList.add("btn-anim__block");
-  for (let letter of innerText) {
+  for (let letter of captionText) {
     let span = document.createElement("span");
-    span.innerText = letter.trim() === "" ? "\xa0" : letter;
+    span.textContent = letter.trim() === "" ? "\xa0" : letter;
     span.classList.add("btn-anim__letter");
     textContainer.appendChild(span);
   }
