@@ -8,7 +8,7 @@ For the current OpenLiteSpeed host, apply the native settings described in [OPEN
 
 ## Clean URLs
 
-Public pages use `/`, `/about-us`, `/work`, `/expertise`, `/insights`, `/careers`, `/contact`, `/privacy-policy`, and `/terms-conditions`. Keep the physical `.html` files in the release: `.htaccess` serves them internally for these URLs. Old `.html` URLs permanently redirect to the clean paths, `/index.html` redirects to `/`, and the old `/services` and `/services.html` aliases redirect to `/expertise`. Page URLs with trailing slashes redirect to the same paths without slashes. Query strings are preserved.
+Public pages use `/`, `/about-us`, `/work`, `/expertise`, `/annual-report-services`, `/esg-brsr-reporting`, `/corporate-content-writing`, `/corporate-design-services`, `/website-design-development`, `/insights`, `/careers`, `/contact`, `/privacy-policy`, and `/terms-conditions`. Keep the physical `.html` files in the release: `.htaccess` serves them internally for these URLs. Old `.html` URLs permanently redirect to the clean paths, `/index.html` redirects to `/`, and the old `/services` and `/services.html` aliases redirect to `/expertise`. Page URLs with trailing slashes redirect to the same paths without slashes. Query strings are preserved.
 
 Upload the HTML pages, sitemap, and `.htaccess` together. On OpenLiteSpeed, enable rewrite and `.htaccess` autoload and restart the server after uploading, as described in [OPENLITESPEED.md](OPENLITESPEED.md). Without the rewrite rules, clean page URLs return 404. `npm run dev` mirrors the clean routing in BrowserSync for local previews.
 
