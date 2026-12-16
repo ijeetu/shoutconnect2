@@ -44,9 +44,12 @@
   display: inline-block
 .hero-news__primary-heading
   margin: 0
+  font-family: inherit
   font-size: inherit
+  font-weight: inherit
   line-height: inherit
   letter-spacing: inherit
+  color: inherit
 .hero-news__light
   font-family: var(--_font-accent)
   font-weight: 300 !important
@@ -164,12 +167,25 @@
   span
     white-space: nowrap
     font-weight: 300 !important
-  > span:first-child
+  > :first-child
     display: inline-block
     transform: translateX(var(--wm-line1-x)) translateY(var(--wm-line-y))
   strong
     font-weight: 500 !important
     color: #000000
+
+.mxd-work-question__heading
+  margin: 0 0.4em 0 0
+  font: inherit
+  font-weight: 300 !important
+  letter-spacing: inherit
+  color: inherit
+  white-space: nowrap
+
+@media only screen and (max-width: 1199px)
+  .mxd-work-question__heading
+    white-space: normal
+    max-width: 10.5em
 
 .mxd-work-question__clock
   position: relative
